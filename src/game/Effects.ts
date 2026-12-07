@@ -70,6 +70,13 @@ export class Effects {
     this.ring(position, color, 0.4, 2.8, 0.42, 0.9);
   }
 
+  /** Ground-level puff used for jump take-off and landing. */
+  jumpPuff(position: THREE.Vector3, color: number, strength = 1): void {
+    this.flash(position, color, 0.32 * strength, 1.5 * strength, 0.18);
+    this.burst(position, color, Math.round(10 * strength), 2.2 * strength, 0.34);
+    this.ring(position, color, 0.28 * strength, 1.7 * strength, 0.38, 0.72);
+  }
+
   ring(
     position: THREE.Vector3,
     color: number,

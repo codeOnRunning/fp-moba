@@ -71,7 +71,7 @@ export class CharacterView {
     this.root.visible = visible;
   }
 
-  play(name: string, fade = 0.16, once = false): void {
+  play(name: string, fade = 0.16, once = false, timeScale = 1): void {
     const action = this.actions.get(name);
     if (!action || action === this.current) return;
 
@@ -80,7 +80,7 @@ export class CharacterView {
     }
 
     action.reset();
-    action.setEffectiveTimeScale(1);
+    action.setEffectiveTimeScale(timeScale);
     action.setEffectiveWeight(1);
     action.fadeIn(fade);
     action.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
@@ -95,6 +95,10 @@ export class CharacterView {
 
   hasAction(name: string): boolean {
     return this.actions.has(name);
+  }
+
+  get currentActionName(): string | null {
+    return this.current?.getClip().name ?? null;
   }
 }
 

@@ -196,6 +196,8 @@ export class Game {
   private shakeStrength = 0;
 
   private readonly respawnPosition = new THREE.Vector3(-20, 0.85, 0);
+  /** Last Y at which the player was standing, used to lift the third-person model. */
+  private playerGroundY = this.respawnPosition.y;
 
   private get maxHealth(): number {
     const base =
@@ -488,6 +490,11 @@ export class Game {
         yaw: this.input.yaw,
         pitch: this.input.pitch,
         player: this.player.position.toArray(),
+        grounded: this.player.isGrounded,
+        verticalSpeed: this.player.verticalSpeed,
+        characterY: this.mageView.root.position.y,
+        characterGroundOffset: this.mageView.groundOffset,
+        mageAction: this.mageView.currentActionName,
         dummyHealth: this.dummy.health,
         dummyMaxHealth: this.dummy.maxHealth,
         dummyAlive: this.dummy.alive,
@@ -1479,10 +1486,11 @@ export class Game {
       this.openShop();
     }
     if (this.input.consumePressed(this.settings.keyJump) && this.player.jump()) {
-      this.effects.castPulse(
-        this.player.position.clone().add(new THREE.Vector3(0, 0.3, 0)),
-        0x9fe8ff,
-      );
+      this.effects.jumpPuff(this.playerFeetPosition(), 0x9fe8ff, 0.9);
+      // KayKit's full short jump arc is 1.17s; play it at 2x so it matches the
+      // actual airborne time (about 0.55s) instead of landing before the body.
+      this.mageView.play('Jump_Full_Short', 0.05, true, 2.05);
+      this.mageActionLock = Math.max(this.mageActionLock, 0.58);
     }
 
     // Q is charge-on-hold, cast-on-release. The pressed edge also catches a quick tap.
@@ -1618,6 +1626,9 @@ export class Game {
     }
     this.world.step();
     this.player.sync();
+    if (this.player.landedThisStep && !this.playerDead) {
+      this.effects.jumpPuff(this.playerFeetPosition(), 0x9fe8ff, 1.15);
+    }
     this.updateGravityZones(dt);
     this.updateBossTelegraphs(dt);
     this.updateBeam(dt);
@@ -1701,12 +1712,23 @@ export class Game {
     );
   }
 
+  private playerFeetPosition(): THREE.Vector3 {
+    return new THREE.Vector3(
+      this.player.position.x,
+      this.playerGroundY + 0.03,
+      this.player.position.z,
+    );
+  }
+
   private updateCamera(dt: number): void {
     const position = this.player.position;
     const yaw = this.input.yaw;
     const pitch = this.input.pitch;
     const smoothDt = Math.max(dt, 1 / 120);
     const targetEyeY = position.y + 0.82;
+    if (this.player.isGrounded) {
+      this.playerGroundY = position.y;
+    }
 
     if (!this.cameraInitialized || this.snapCamera) {
       this.smoothedEyeY = targetEyeY;
@@ -1777,7 +1799,12 @@ export class Game {
     this.snapCamera = false;
     this.player.face(yaw);
     this.player.setVisualVisible(false);
-    this.mageView.setPosition(position.x, this.mageView.groundOffset, position.z);
+    const characterLift = Math.max(0, position.y - this.playerGroundY);
+    this.mageView.setPosition(
+      position.x,
+      this.mageView.groundOffset + characterLift,
+      position.z,
+    );
     this.mageView.setRotation(yaw + Math.PI);
     this.mageView.setVisible(this.cameraMode === 'third' && !this.playerDead);
     this.viewmodel.visible =

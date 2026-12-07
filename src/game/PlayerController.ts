@@ -14,6 +14,7 @@ export class PlayerController {
   private readonly controller: RAPIER.KinematicCharacterController;
   private verticalVelocity = 0;
   private grounded = false;
+  private justLanded = false;
   private readonly horizontalVelocity = new THREE.Vector2();
   private readonly externalVelocity = new THREE.Vector2();
   private readonly dashDirection = new THREE.Vector2();
@@ -70,6 +71,15 @@ export class PlayerController {
     return !this.grounded || this.position.y > 1.02;
   }
 
+  get verticalSpeed(): number {
+    return this.verticalVelocity;
+  }
+
+  /** True for the single physics step in which the player touches down. */
+  get landedThisStep(): boolean {
+    return this.justLanded;
+  }
+
   jump(): boolean {
     if (!this.grounded) return false;
     this.verticalVelocity = 7.2;
@@ -94,6 +104,7 @@ export class PlayerController {
     this.position.copy(spawn);
     this.verticalVelocity = 0;
     this.grounded = false;
+    this.justLanded = false;
     this.horizontalVelocity.set(0, 0);
     this.dashTime = 0;
     this.syncVisual(0);
@@ -108,6 +119,7 @@ export class PlayerController {
   }
 
   update(dt: number, moveDirection: { x: number; z: number }, yaw: number): void {
+    this.justLanded = false;
     const maxSpeed = 5.5;
     const hasInput = moveDirection.x !== 0 || moveDirection.z !== 0;
     const acceleration = hasInput ? 20 : 28;
@@ -159,7 +171,11 @@ export class PlayerController {
       z: translation.z + corrected.z,
     });
 
+    const wasGrounded = this.grounded;
     this.grounded = this.controller.computedGrounded();
+    if (!wasGrounded && this.grounded && this.verticalVelocity < -1) {
+      this.justLanded = true;
+    }
     if (this.grounded && this.verticalVelocity < 0) {
       this.verticalVelocity = 0;
     }
