@@ -3,68 +3,103 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#070a12" />
+    <meta name="theme-color" content="#060c18" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta
       name="description"
-      content="星辉试炼：第一人称单机 MOBA 灰盒战斗切片"
+      content="星辉试炼：第一人称单机奇幻 MOBA 战斗体验"
     />
-    <title>星辉试炼 · Art Pass 1.0</title>
+    <title>星辉试炼 · 星辉峡谷</title>
   </head>
-  <body>
+  <body class="on-start-screen">
     <div id="app">
       <canvas id="game-canvas"></canvas>
       <div id="vignette"></div>
 
+      <!-- 顶部精简战场 HUD -->
       <header id="top-hud">
-        <div class="brand">
-          <div class="brand-mark">✦</div>
-          <div class="brand-copy">
-            <strong>星辉试炼</strong>
-            <span>ART PASS 1.0 · 星辉峡谷</span>
+        <div class="top-left-slot">
+          <div id="perf" class="perf hidden">FPS -- · DRAW --</div>
+        </div>
+
+        <div class="timer-crest" aria-label="对局计时">
+          <span class="crest-wing left" aria-hidden="true"></span>
+          <div id="match-timer" class="timer">00:00</div>
+          <span class="crest-wing right" aria-hidden="true"></span>
+        </div>
+
+        <div class="top-right-slot" aria-hidden="true"></div>
+      </header>
+
+      <!-- 右上角星界罗盘战术小地图 -->
+      <aside class="minimap-wrap" aria-label="战术小地图">
+        <div class="minimap-frame">
+          <span class="minimap-compass-n">N</span>
+          <canvas id="minimap" width="196" height="128"></canvas>
+          <span class="corner tl"></span>
+          <span class="corner tr"></span>
+          <span class="corner bl"></span>
+          <span class="corner br"></span>
+        </div>
+        <div class="minimap-caption">星辉峡谷 · 战术星图</div>
+      </aside>
+
+      <!-- 中路推进目标（仅中路试炼显示） -->
+      <aside id="lane-objectives" class="lane-objectives hidden">
+        <div class="lane-objectives-head">
+          <span class="lane-diamond">✦</span>
+          <span>中路推进目标</span>
+        </div>
+        <div class="lane-objective-item">
+          <div class="lane-objective-row">
+            <span>敌方防御塔</span>
+            <b id="lane-tower-text">500 / 500</b>
+          </div>
+          <div class="bar target-bar">
+            <div id="lane-tower-fill" class="bar-fill enemy"></div>
           </div>
         </div>
-        <div id="match-timer" class="timer">00:00</div>
-        <div id="perf" class="perf">FPS -- · DRAW --</div>
-      </header>
-      <div class="minimap-wrap">
-        <canvas id="minimap" width="160" height="120"></canvas>
-      </div>
+        <div class="lane-objective-item">
+          <div class="lane-objective-row">
+            <span>敌方水晶</span>
+            <b id="lane-nexus-text">1000 / 1000</b>
+          </div>
+          <div class="bar target-bar">
+            <div id="lane-nexus-fill" class="bar-fill enemy nexus"></div>
+          </div>
+        </div>
+      </aside>
 
-      <div id="lane-objectives" class="lane-objectives hidden">
-        <div class="lane-objective-row">
-          <span>敌方防御塔</span>
-          <b id="lane-tower-text">500 / 500</b>
-        </div>
-        <div class="bar target-bar">
-          <div id="lane-tower-fill" class="bar-fill enemy"></div>
-        </div>
-        <div class="lane-objective-row">
-          <span>敌方水晶</span>
-          <b id="lane-nexus-text">1000 / 1000</b>
-        </div>
-        <div class="bar target-bar">
-          <div id="lane-nexus-fill" class="bar-fill enemy"></div>
-        </div>
-      </div>
-
+      <!-- Boss 登场史诗卷轴横幅 -->
       <div id="boss-intro" class="boss-intro hidden">
-        <div class="boss-intro-eyebrow">BOSS ENCOUNTER</div>
+        <div class="boss-intro-ornament top" aria-hidden="true">
+          <span></span><i>✦</i><span></span>
+        </div>
+        <div class="boss-intro-eyebrow">STARBOUND ENCOUNTER</div>
         <h2 id="boss-intro-title">星蚀守卫</h2>
         <p id="boss-intro-subtitle">轮回 1 / 3 · 第一阶段</p>
+        <div class="boss-intro-ornament bottom" aria-hidden="true">
+          <span></span><i>✦</i><span></span>
+        </div>
       </div>
 
-      <div id="target-panel" class="target-panel hidden">
+      <!-- 顶部中枢 Boss / 目标雕花血条 -->
+      <section id="target-panel" class="target-panel hidden" aria-label="目标生命值">
         <div class="target-head">
-          <span id="target-name" class="target-name">星蚀守卫</span>
-          <span id="target-hp-text">300 / 300</span>
+          <div class="target-title-wrap">
+            <span class="target-sigil" aria-hidden="true">❖</span>
+            <span id="target-name" class="target-name">星蚀守卫</span>
+          </div>
+          <span id="target-hp-text" class="target-hp-num">300 / 300</span>
         </div>
-        <div class="bar target-bar">
+        <div class="bar target-bar boss-bar">
           <div id="target-hp-fill" class="bar-fill enemy"></div>
+          <span class="boss-bar-tick tick-50" aria-hidden="true"></span>
         </div>
         <div id="target-phase" class="target-phase">第一阶段</div>
-      </div>
+      </section>
 
+      <!-- 准星 / 命中反馈 / 印记 / 受击方向 / 伤害跳字 -->
       <div id="crosshair" aria-hidden="true">
         <span class="crosshair-dot"></span>
         <span class="crosshair-ring"></span>
@@ -83,15 +118,76 @@
       </div>
       <div id="damage-layer" aria-hidden="true"></div>
 
+      <!-- 底部经典 MOBA 居中紧凑操控台 -->
       <div id="bottom-hud">
-        <section id="vitals" class="panel vitals">
-          <div class="vitals-top">
-            <div class="portrait">✦</div>
-            <div class="vitals-copy">
-              <div class="vitals-line">
-                <span>星辉法师</span>
-                <span id="level-text">Lv.1</span>
+        <div class="hud-dock">
+          <!-- 左侧英雄星纹头像与等级 -->
+          <div class="hero-emblem">
+            <div class="portrait-ring">
+              <div class="portrait">
+                <img src="./ui/portrait-mage.png" alt="星辉法师" draggable="false" />
               </div>
+              <span id="level-text" class="level-badge">Lv.1</span>
+            </div>
+            <div class="hero-identity">
+              <span class="hero-name">星辉法师</span>
+              <span id="camera-mode" class="camera-chip">第三人称</span>
+            </div>
+          </div>
+
+          <!-- 中枢区：上排技能槽 + 下排宽厚血蓝经验条 -->
+          <div class="dock-core">
+            <section id="abilities" class="abilities" aria-label="技能栏">
+              <div class="ability basic" id="ability-basic">
+                <div class="ability-art">
+                  <img src="./ui/skill-basic.png" alt="奥术弹" draggable="false" />
+                </div>
+                <span class="key">LMB</span>
+                <span class="ability-name">奥术弹</span>
+              </div>
+
+              <div class="ability" id="ability-q">
+                <div class="ability-art">
+                  <img src="./ui/skill-q.png" alt="秘法飞弹" draggable="false" />
+                </div>
+                <span class="key" data-bind-key="q">Q</span>
+                <div id="q-cooldown-mask" class="cooldown-mask"></div>
+                <span id="q-cooldown-text" class="cooldown-text"></span>
+                <span class="ability-name">秘法飞弹</span>
+              </div>
+
+              <div class="ability" id="ability-w">
+                <div class="ability-art">
+                  <img src="./ui/skill-w.png" alt="引力法阵" draggable="false" />
+                </div>
+                <span class="key" data-bind-key="f">F</span>
+                <div id="w-cooldown-mask" class="cooldown-mask"></div>
+                <span id="w-cooldown-text" class="cooldown-text"></span>
+                <span class="ability-name">引力法阵</span>
+              </div>
+
+              <div class="ability" id="ability-e">
+                <div class="ability-art">
+                  <img src="./ui/skill-e.png" alt="折跃" draggable="false" />
+                </div>
+                <span class="key" data-bind-key="e">E</span>
+                <div id="e-cooldown-mask" class="cooldown-mask"></div>
+                <span id="e-cooldown-text" class="cooldown-text"></span>
+                <span class="ability-name">折跃</span>
+              </div>
+
+              <div class="ability ultimate" id="ability-r">
+                <div class="ability-art">
+                  <img src="./ui/skill-r.png" alt="天穹裂隙" draggable="false" />
+                </div>
+                <span class="key" data-bind-key="r">R</span>
+                <div id="r-cooldown-mask" class="cooldown-mask"></div>
+                <span id="r-cooldown-text" class="cooldown-text"></span>
+                <span class="ability-name">天穹裂隙</span>
+              </div>
+            </section>
+
+            <section id="vitals" class="vitals" aria-label="生命与法力">
               <div class="bar hp-bar">
                 <div id="hp-fill" class="bar-fill hp"></div>
                 <span id="hp-text">100 / 100</span>
@@ -104,436 +200,658 @@
                 <div id="xp-fill" class="bar-fill xp"></div>
                 <span id="xp-text">0 / 80 XP</span>
               </div>
-            </div>
+            </section>
           </div>
-          <div class="vitals-meta">
-            <span>击杀 <b id="kills-text">0</b></span>
-            <span>金币 <b id="gold-text">0</b></span>
-            <span id="camera-mode">第一人称</span>
-          </div>
-        </section>
 
-        <section id="abilities" class="panel abilities">
-          <div class="ability basic" id="ability-basic">
-            <span class="key">LMB</span>
-            <div class="ability-glyph">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" fill="currentColor" />
-              </svg>
+          <!-- 右侧紧凑翼：战绩金币 + 3×2 装备栏 -->
+          <div class="dock-side">
+            <div class="vitals-meta">
+              <div class="meta-stat">
+                <span class="meta-icon kills-icon" aria-hidden="true">⚔</span>
+                <span class="meta-label">击杀</span>
+                <b id="kills-text">0</b>
+              </div>
+              <div class="meta-stat gold-stat">
+                <span class="meta-icon gold-icon" aria-hidden="true">◈</span>
+                <span class="meta-label">金币</span>
+                <b id="gold-text">0</b>
+              </div>
             </div>
-            <span class="ability-name">奥术弹</span>
-          </div>
-          <div class="ability" id="ability-q">
-            <span class="key">Q</span>
-            <div class="ability-glyph">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 20L20 4M13 4h7v7M4 8l5 1M8 4l1 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
-              </svg>
-            </div>
-            <div id="q-cooldown-mask" class="cooldown-mask"></div>
-            <span id="q-cooldown-text" class="cooldown-text"></span>
-            <span class="ability-name">秘法飞弹</span>
-          </div>
-          <div class="ability" id="ability-w">
-            <span class="key">F</span>
-            <div class="ability-glyph">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5" />
-                <circle cx="12" cy="12" r="3" fill="currentColor" />
-                <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-              </svg>
-            </div>
-            <div id="w-cooldown-mask" class="cooldown-mask"></div>
-            <span id="w-cooldown-text" class="cooldown-text"></span>
-            <span class="ability-name">引力法阵</span>
-          </div>
-          <div class="ability" id="ability-e">
-            <span class="key">E</span>
-            <div class="ability-glyph">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 7h11l-3-3M20 17H9l3 3M13 12h9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </div>
-            <div id="e-cooldown-mask" class="cooldown-mask"></div>
-            <span id="e-cooldown-text" class="cooldown-text"></span>
-            <span class="ability-name">折跃</span>
-          </div>
-          <div class="ability" id="ability-r">
-            <span class="key">R</span>
-            <div class="ability-glyph">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 2v20M6 7l6-5 6 5M6 17l6 5 6-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M9 12h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-              </svg>
-            </div>
-            <div id="r-cooldown-mask" class="cooldown-mask"></div>
-            <span id="r-cooldown-text" class="cooldown-text"></span>
-            <span class="ability-name">天穹裂隙</span>
-          </div>
-        </section>
 
-        <section id="tips" class="panel tips">
-          <div><kbd>WASD</kbd> 移动</div>
-          <div><kbd>Space</kbd> 跳跃</div>
-          <div><kbd>鼠标</kbd> 视角</div>
-          <div><kbd>左键</kbd> 普攻</div>
-          <div><kbd>Q</kbd> 蓄力飞弹</div>
-          <div><kbd>F</kbd> 按住选落点</div>
-          <div><kbd>E</kbd> 折跃</div>
-          <div><kbd>R</kbd> 天穹裂隙</div>
-          <div><kbd>V</kbd> 视角</div>
-          <div><kbd>Esc</kbd> 暂停</div>
+            <div id="equipment-strip" class="equipment-strip hidden" aria-label="已装备物品">
+              <div class="equipment-head">
+                <span class="equipment-title">秘宝栏</span>
+                <span class="equipment-shortcut">B 商店</span>
+              </div>
+              <div id="equipment-slots" class="equipment-slots"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右下角极简捷径胶囊（默认） & 可选完整操作提示卡（在设置中开启） -->
+        <div class="hud-quick-hint" aria-hidden="true">
+          <span><kbd>V</kbd> 视角</span>
+          <span><kbd>B</kbd> 商店</span>
+          <span><kbd>Esc</kbd> 暂停</span>
+        </div>
+
+        <section id="tips" class="panel tips" aria-label="操作提示">
+          <div class="tips-header">按键速查</div>
+          <div class="tips-grid">
+            <div><kbd>WASD</kbd> 移动</div>
+            <div><kbd>Space</kbd> 跳跃</div>
+            <div><kbd>鼠标</kbd> 视角</div>
+            <div><kbd>左键</kbd> 普攻</div>
+            <div><kbd>Q</kbd> 蓄力飞弹</div>
+            <div><kbd>F</kbd> 按住落点</div>
+            <div><kbd>E</kbd> 折跃</div>
+            <div><kbd>R</kbd> 天穹裂隙</div>
+            <div><kbd>V</kbd> 视角</div>
+            <div><kbd>Esc</kbd> 暂停</div>
+          </div>
         </section>
       </div>
 
-      <div id="equipment-strip" class="equipment-strip hidden">
-        <span class="equipment-title">装备</span>
-        <div id="equipment-slots" class="equipment-slots"></div>
-      </div>
-
+      <!-- 中央战报浮窗 -->
       <div id="toast" class="toast"></div>
 
-      <div id="start-screen" class="screen">
-        <div class="screen-card start-card">
-          <div class="eyebrow">FIRST-PERSON · SINGLE-PLAYER · ART PASS 1.0</div>
-          <div class="title-row">
-            <div class="sigil">✦</div>
-            <div>
+      <!-- 沉浸式 3D 实景侧边主菜单 -->
+      <div id="start-screen" class="screen start-screen">
+        <div class="start-backdrop-fade" aria-hidden="true"></div>
+        <div class="start-sidebar">
+          <div class="start-brand">
+            <div class="start-emblem">
+              <img src="./ui/portrait-mage.png" alt="" draggable="false" />
+            </div>
+            <div class="start-titles">
+              <div class="eyebrow">ASTRAL RIFT · SINGLE-PLAYER MOBA</div>
               <h1>星辉试炼</h1>
-              <p class="subtitle">第一人称单机 MOBA · 星辉峡谷</p>
+              <p class="subtitle">第一人称奇幻试炼 · 星辉峡谷</p>
             </div>
           </div>
-          <p class="lead">
-            走进星辉峡谷，依次击败星蚀守卫、虚空术士与星环巨像。
+
+          <div class="gold-divider" aria-hidden="true">
+            <span></span><i>✦</i><span></span>
+          </div>
+
+          <p class="lead start-lead">
+            执掌星辉法杖踏入星环峡谷，迎战星蚀守卫、虚空术士与星环巨像，或投身中路推塔对线。
           </p>
-          <div class="difficulty-row">
-            <label for="mode-select">模式</label>
-            <select id="mode-select">
+
+          <!-- 模式选择（视觉卡片 + 隐藏 select 保持兼容） -->
+          <div class="menu-section">
+            <div class="menu-section-label">选择试炼模式</div>
+            <div class="mode-cards" role="radiogroup" aria-label="游戏模式">
+              <button type="button" class="mode-card is-active" data-mode-pick="boss">
+                <span class="mode-card-tag">BOSS RUSH</span>
+                <strong>三圣试炼</strong>
+                <small>连战三尊史诗首领 · 强化构筑</small>
+              </button>
+              <button type="button" class="mode-card" data-mode-pick="lane">
+                <span class="mode-card-tag">MID LANE</span>
+                <strong>中路试炼</strong>
+                <small>兵线对抗 · 秘宝商店 · 推塔破晶</small>
+              </button>
+            </div>
+            <select id="mode-select" class="sr-select" aria-label="模式">
               <option value="boss" selected>Boss Rush · 三 Boss</option>
               <option value="lane">中路试炼 · 小兵原型</option>
             </select>
           </div>
-          <div class="difficulty-row">
-            <label for="difficulty-select">难度</label>
-            <select id="difficulty-select">
+
+          <!-- 难度选择（五档海克斯分段药丸 + 隐藏 select 保持兼容） -->
+          <div class="menu-section">
+            <div class="menu-section-label">
+              <span>挑战难度</span>
+              <span id="boss-modifier-label" class="modifier-pill">本局词缀：无词缀</span>
+            </div>
+            <div class="difficulty-pills" data-difficulty-group="start" role="radiogroup" aria-label="难度选择">
+              <button type="button" class="diff-pill" data-difficulty-pick="story">剧情</button>
+              <button type="button" class="diff-pill" data-difficulty-pick="easy">简单</button>
+              <button type="button" class="diff-pill is-active" data-difficulty-pick="normal">普通</button>
+              <button type="button" class="diff-pill" data-difficulty-pick="hard">困难</button>
+              <button type="button" class="diff-pill" data-difficulty-pick="nightmare">噩梦</button>
+            </div>
+            <select id="difficulty-select" class="sr-select" aria-label="难度">
               <option value="story">剧情 · 轻松体验（Boss 生命 -45%）</option>
               <option value="easy">简单 · 伤害 -30%</option>
               <option value="normal" selected>普通 · 标准</option>
               <option value="hard">困难 · 伤害 +25%</option>
               <option value="nightmare">噩梦 · 极限挑战</option>
             </select>
-            <span id="boss-modifier-label">本局词缀：无词缀</span>
+            <p id="difficulty-hint" class="difficulty-hint">
+              难度「普通」：标准战斗节奏
+            </p>
           </div>
-          <p id="difficulty-hint" class="difficulty-hint">
-            难度「普通」：标准战斗节奏
-          </p>
-          <div class="control-grid">
-            <div><kbd>WASD</kbd><span>移动</span></div>
-            <div><kbd>鼠标</kbd><span>视角</span></div>
-            <div><kbd>左键</kbd><span>普攻</span></div>
-            <div><kbd>Q</kbd><span>秘法飞弹</span></div>
-            <div><kbd>V</kbd><span>切换视角</span></div>
-            <div><kbd>Esc</kbd><span>暂停</span></div>
+
+          <!-- 主次操作按钮 -->
+          <div class="start-actions">
+            <button id="start-button" class="primary-button hero-cta" type="button" disabled>
+              正在载入星辉峡谷…
+            </button>
+            <div class="start-secondary-row">
+              <button id="start-settings-button" class="ghost-button" type="button">
+                舒适与系统设置
+              </button>
+              <button id="start-help-button" class="ghost-button" type="button">
+                技能图鉴
+              </button>
+            </div>
           </div>
-          <button id="start-button" class="primary-button" type="button" disabled>
-            正在载入星辉峡谷…
-          </button>
-          <button id="start-settings-button" class="ghost-button" type="button">
-            舒适设置
-          </button>
-          <button id="start-help-button" class="ghost-button" type="button">
-            技能说明
-          </button>
-          <p class="fine-print">舒适优先：默认第三人称 · FOV 70 · 无武器晃动 · V 切第一人称</p>
+
+          <div class="start-footer-bar">
+            <span><kbd>WASD</kbd> 移动</span>
+            <span><kbd>左键</kbd> 普攻</span>
+            <span><kbd>Q/F/E/R</kbd> 技能</span>
+            <span><kbd>V</kbd> 视角</span>
+          </div>
+          <p class="fine-print">舒适优先：默认第三人称 · FOV 70 · 零镜头晃动</p>
+        </div>
+
+        <!-- 右侧轻盈场景铭牌，不遮挡 3D 实景 -->
+        <div class="start-stage-badge" aria-hidden="true">
+          <span class="stage-dot"></span>
+          <span>实时 3D 峡谷舞台</span>
         </div>
       </div>
 
+      <!-- 暂停菜单 -->
       <div id="pause-screen" class="screen hidden">
-        <div class="screen-card compact">
+        <div class="screen-card compact hex-panel">
           <div class="eyebrow">SIMULATION PAUSED</div>
-          <h2>已暂停</h2>
-          <p class="lead">鼠标已释放。点击继续，重新锁定视角。</p>
+          <h2>试炼暂停</h2>
+          <div class="gold-divider compact" aria-hidden="true">
+            <span></span><i>✦</i><span></span>
+          </div>
+          <p class="lead">鼠标指针已释放，点击继续即可重新锁定视角。</p>
           <p id="pause-stats" class="combat-stats"></p>
-          <div class="difficulty-row pause-difficulty-row">
-            <label for="pause-difficulty-select">难度</label>
-            <select id="pause-difficulty-select">
+
+          <div class="pause-difficulty-box">
+            <div class="pause-difficulty-head">
+              <span>实时调整难度</span>
+              <span class="pause-difficulty-note">保留 Boss 血量百分比</span>
+            </div>
+            <div class="difficulty-pills compact" data-difficulty-group="pause">
+              <button type="button" class="diff-pill" data-difficulty-pick="story">剧情</button>
+              <button type="button" class="diff-pill" data-difficulty-pick="easy">简单</button>
+              <button type="button" class="diff-pill is-active" data-difficulty-pick="normal">普通</button>
+              <button type="button" class="diff-pill" data-difficulty-pick="hard">困难</button>
+              <button type="button" class="diff-pill" data-difficulty-pick="nightmare">噩梦</button>
+            </div>
+            <select id="pause-difficulty-select" class="sr-select" aria-label="暂停难度">
               <option value="story">剧情 · 轻松体验</option>
               <option value="easy">简单</option>
               <option value="normal">普通</option>
               <option value="hard">困难</option>
               <option value="nightmare">噩梦</option>
             </select>
-            <span class="pause-difficulty-note">可随时调整，Boss 血量百分比保留</span>
           </div>
+
           <button id="resume-button" class="primary-button" type="button">
-            点击继续
+            继续试炼
           </button>
-          <button id="pause-settings-button" class="ghost-button" type="button">
-            舒适设置
-          </button>
-          <button id="pause-help-button" class="ghost-button" type="button">
-            技能说明
-          </button>
-          <p class="fine-print">Esc 可再次暂停 · V 切换第一 / 第三人称</p>
+          <div class="action-pair">
+            <button id="pause-settings-button" class="ghost-button" type="button">
+              舒适与系统设置
+            </button>
+            <button id="pause-help-button" class="ghost-button" type="button">
+              技能图鉴
+            </button>
+          </div>
+          <p class="fine-print">Esc 可随时暂停 · V 切换第一 / 第三人称</p>
         </div>
       </div>
 
+      <!-- 阵亡重构屏 -->
       <div id="death-screen" class="screen hidden">
-        <div class="screen-card compact danger">
-          <div class="eyebrow">DEFEATED</div>
+        <div class="screen-card compact hex-panel danger">
+          <div class="eyebrow danger-text">STARLIGHT SHATTERED</div>
           <h2 id="death-title">你被星蚀守卫击倒了</h2>
+          <div class="gold-divider compact danger" aria-hidden="true">
+            <span></span><i>❖</i><span></span>
+          </div>
           <p id="death-countdown" class="lead">正在重构星辉之躯… 3</p>
           <p id="death-difficulty" class="death-difficulty">当前难度：普通</p>
-          <button id="death-lower-difficulty-button" class="ghost-button" type="button">
-            降低难度并复活
-          </button>
           <button id="respawn-button" class="primary-button" type="button" disabled>
             等待复活
           </button>
+          <button id="death-lower-difficulty-button" class="ghost-button" type="button">
+            降低难度并复活
+          </button>
         </div>
       </div>
 
+      <!-- 技能图鉴屏（图文精装版） -->
       <div id="help-screen" class="screen settings-screen hidden">
-        <div class="screen-card settings-card help-card">
-          <div class="eyebrow">FIELD MANUAL</div>
-          <div class="settings-heading">
-            <h2>技能说明</h2>
-            <span class="settings-badge">暂停查看</span>
+        <div class="screen-card hex-panel help-card">
+          <div class="panel-header-row">
+            <div>
+              <div class="eyebrow">ARCANE CODEX</div>
+              <h2>星辉技能图鉴</h2>
+            </div>
+            <span class="settings-badge">战斗已暂停</span>
           </div>
+          <div class="gold-divider" aria-hidden="true">
+            <span></span><i>✦</i><span></span>
+          </div>
+
           <div class="help-grid">
             <div class="help-item">
-              <b>Q · 星弧飞弹</b>
-              <span>按住蓄力，松开放射。蓄力越久伤害和速度越高。</span>
+              <div class="help-icon">
+                <img src="./ui/skill-q.png" alt="星弧飞弹" draggable="false" />
+                <kbd>Q</kbd>
+              </div>
+              <div class="help-copy">
+                <b>星弧飞弹</b>
+                <span>按住蓄力、松开放射；蓄力越久，弹道速度与伤害越高。</span>
+              </div>
             </div>
+
             <div class="help-item">
-              <b>F · 引力法阵</b>
-              <span>按住显示青色落点，松开释放；1 秒内爆炸并造成范围伤害。</span>
+              <div class="help-icon">
+                <img src="./ui/skill-w.png" alt="引力法阵" draggable="false" />
+                <kbd>F</kbd>
+              </div>
+              <div class="help-copy">
+                <b>引力法阵</b>
+                <span>按住预览青色法阵落点，松开施放；短暂蓄能后坍缩引爆范围伤害。</span>
+              </div>
             </div>
+
             <div class="help-item">
-              <b>E · 折跃</b>
-              <span>向移动方向闪现 8m，附带 0.24 秒无敌帧，可穿过 Boss 地面攻击。</span>
+              <div class="help-icon">
+                <img src="./ui/skill-e.png" alt="折跃" draggable="false" />
+                <kbd>E</kbd>
+              </div>
+              <div class="help-copy">
+                <b>折跃</b>
+                <span>向移动方向闪现 8 米并附带 0.24 秒无敌帧，可穿梭 Boss 地面重击。</span>
+              </div>
             </div>
+
             <div class="help-item">
-              <b>R · 天穹裂隙</b>
-              <span>2.5 秒引导光束，持续伤害；引导期间注意 Boss 弹幕。</span>
+              <div class="help-icon">
+                <img src="./ui/skill-r.png" alt="天穹裂隙" draggable="false" />
+                <kbd>R</kbd>
+              </div>
+              <div class="help-copy">
+                <b>天穹裂隙</b>
+                <span>引导 2.5 秒苍穹激光造成高额持续伤害，引导时留意躲避 Boss 弹幕。</span>
+              </div>
             </div>
+
             <div class="help-item">
-              <b>Space · 跳跃</b>
-              <span>躲 Boss 重拳/冲击波的地面伤害；弹幕仍然会命中。</span>
+              <div class="help-icon">
+                <img src="./ui/skill-basic.png" alt="星辉印记" draggable="false" />
+                <kbd>被动</kbd>
+              </div>
+              <div class="help-copy">
+                <b>星辉印记 &amp; 奥术连击</b>
+                <span>技能命中叠加印记，满 3 层后下次普攻引爆高额额外伤害。</span>
+              </div>
             </div>
+
             <div class="help-item">
-              <b>被动 · 星辉印记</b>
-              <span>技能命中叠层，3 层后下一次普攻引爆额外伤害。</span>
+              <div class="help-icon badge-only">
+                <span>⇪</span>
+                <kbd>Space</kbd>
+              </div>
+              <div class="help-copy">
+                <b>星跃闪避</b>
+                <span>跳跃可规避 Boss 重拳与地面冲击波；空中仍会被弹幕命中。</span>
+              </div>
             </div>
           </div>
-          <div class="settings-actions">
-            <button id="help-close" class="primary-button" type="button">返回</button>
+
+          <div class="modal-footer single">
+            <button id="help-close" class="primary-button" type="button">返回战场</button>
           </div>
         </div>
       </div>
 
+      <!-- 星辉秘宝商店 -->
       <div id="shop-screen" class="screen settings-screen hidden">
-        <div class="screen-card settings-card shop-card">
-          <div class="eyebrow">MID LANE SHOP</div>
-          <div class="settings-heading">
-            <h2>星辉商店</h2>
-            <span class="settings-badge">B 打开</span>
+        <div class="screen-card hex-panel shop-card">
+          <div class="panel-header-row">
+            <div>
+              <div class="eyebrow">ASTRAL ARMORY · MID LANE</div>
+              <h2>星辉秘宝商店</h2>
+            </div>
+            <div class="shop-header-meta">
+              <p id="shop-gold" class="shop-gold-pill">金币 0 · 装备 0/6</p>
+              <span class="settings-badge">快捷键 B</span>
+            </div>
           </div>
-          <p id="shop-gold" class="lead">金币 0</p>
+          <div class="gold-divider" aria-hidden="true">
+            <span></span><i>✦</i><span></span>
+          </div>
+
           <div class="shop-grid">
-            <button class="shop-item" data-shop-item="damage" type="button">
-              <b>攻击法典</b><span>+10% 技能伤害</span><em>30 金币</em>
+            <button class="shop-item" data-shop-item="damage" data-cost="30" type="button">
+              <div class="shop-item-icon">
+                <img src="./ui/item-damage.png" alt="攻击法典" draggable="false" />
+              </div>
+              <div class="shop-item-info">
+                <b>攻击法典</b>
+                <span>+10% 技能伤害</span>
+              </div>
+              <em class="shop-price">30 <b>G</b></em>
             </button>
-            <button class="shop-item" data-shop-item="health" type="button">
-              <b>生命护符</b><span>+25 最大生命</span><em>30 金币</em>
+
+            <button class="shop-item" data-shop-item="health" data-cost="30" type="button">
+              <div class="shop-item-icon">
+                <img src="./ui/item-health.png" alt="生命护符" draggable="false" />
+              </div>
+              <div class="shop-item-info">
+                <b>生命护符</b>
+                <span>+25 最大生命值</span>
+              </div>
+              <em class="shop-price">30 <b>G</b></em>
             </button>
-            <button class="shop-item" data-shop-item="heal" type="button">
-              <b>星泉药剂</b><span>立即回复 40 生命</span><em>20 金币</em>
+
+            <button class="shop-item consumable" data-shop-item="heal" data-cost="20" type="button">
+              <div class="shop-item-icon">
+                <img src="./ui/item-heal.png" alt="星泉药剂" draggable="false" />
+              </div>
+              <div class="shop-item-info">
+                <b>星泉药剂</b>
+                <span>回复 40 生命 · 消耗品</span>
+              </div>
+              <em class="shop-price">20 <b>G</b></em>
             </button>
-            <button class="shop-item" data-shop-item="staff" type="button">
-              <b>星辉法杖</b><span>+15% 技能伤害</span><em>50 金币</em>
+
+            <button class="shop-item tier-high" data-shop-item="staff" data-cost="50" type="button">
+              <div class="shop-item-icon">
+                <img src="./ui/item-staff.png" alt="星辉法杖" draggable="false" />
+              </div>
+              <div class="shop-item-info">
+                <b>星辉法杖</b>
+                <span>+15% 技能伤害</span>
+              </div>
+              <em class="shop-price">50 <b>G</b></em>
             </button>
-            <button class="shop-item" data-shop-item="armor" type="button">
-              <b>守护铠甲</b><span>+40 最大生命</span><em>50 金币</em>
+
+            <button class="shop-item tier-high" data-shop-item="armor" data-cost="50" type="button">
+              <div class="shop-item-icon">
+                <img src="./ui/item-armor.png" alt="守护铠甲" draggable="false" />
+              </div>
+              <div class="shop-item-info">
+                <b>守护铠甲</b>
+                <span>+40 最大生命值</span>
+              </div>
+              <em class="shop-price">50 <b>G</b></em>
             </button>
-            <button class="shop-item" data-shop-item="boots" type="button">
-              <b>疾行之靴</b><span>冷却缩减 8%</span><em>40 金币</em>
+
+            <button class="shop-item" data-shop-item="boots" data-cost="40" type="button">
+              <div class="shop-item-icon">
+                <img src="./ui/item-boots.png" alt="疾行之靴" draggable="false" />
+              </div>
+              <div class="shop-item-info">
+                <b>疾行之靴</b>
+                <span>技能冷却缩减 8%</span>
+              </div>
+              <em class="shop-price">40 <b>G</b></em>
             </button>
           </div>
-          <div class="settings-actions">
-            <button id="shop-close" class="primary-button" type="button">返回</button>
+
+          <div class="modal-footer single">
+            <button id="shop-close" class="primary-button" type="button">返回战场</button>
           </div>
         </div>
       </div>
 
+      <!-- 星辉赐福三选一 -->
       <div id="upgrade-screen" class="screen hidden">
-        <div class="screen-card upgrade-card">
+        <div class="screen-card hex-panel upgrade-card">
           <div class="eyebrow">STARBOUND BOON</div>
-          <h2>选择星辉强化</h2>
-          <p id="upgrade-subtitle" class="lead">下一轮回即将开始</p>
+          <h2>择一星辉赐福</h2>
+          <p id="upgrade-subtitle" class="lead upgrade-lead">下一轮回即将开始</p>
+          <div class="gold-divider" aria-hidden="true">
+            <span></span><i>✦</i><span></span>
+          </div>
           <div id="upgrade-options" class="upgrade-options"></div>
-          <p class="fine-print">击败 Boss 后获得 · 强化持续到本轮结束</p>
+          <p class="fine-print">击败首领后降临的星界恩赐 · 效果持续至本轮通关</p>
         </div>
       </div>
 
+      <!-- 凯旋结算屏 -->
       <div id="victory-screen" class="screen hidden">
-        <div class="screen-card compact victory-card">
-          <div class="eyebrow">RUN CLEARED</div>
+        <div class="screen-card compact hex-panel victory-card">
+          <div class="victory-crown" aria-hidden="true">✦</div>
+          <div class="eyebrow">TRIAL CLEARED</div>
           <h2 id="victory-title">星蚀守卫已倒下</h2>
+          <div class="gold-divider compact" aria-hidden="true">
+            <span></span><i>✦</i><span></span>
+          </div>
           <p id="victory-summary" class="lead">用时 00:00 · 剩余生命 100</p>
           <p id="victory-stats" class="combat-stats"></p>
           <p id="victory-build" class="victory-build"></p>
           <p id="victory-score" class="victory-score"></p>
           <p id="victory-best" class="fine-print">本地最快 00:00</p>
           <button id="victory-retry-button" class="primary-button" type="button">
-            再战一次
+            再战星辉峡谷
           </button>
         </div>
       </div>
 
+      <!-- 分类标签式设置面板（一屏无滚动截断） -->
       <div id="settings-screen" class="screen settings-screen hidden">
-        <div class="screen-card settings-card">
-          <div class="eyebrow">COMFORT &amp; VIDEO</div>
-          <div class="settings-heading">
-            <h2>舒适设置</h2>
-            <span class="settings-badge">自动保存</span>
+        <div class="screen-card hex-panel settings-card">
+          <div class="panel-header-row">
+            <div>
+              <div class="eyebrow">COMFORT · AUDIO · CONTROLS · DISPLAY</div>
+              <h2>系统与舒适设置</h2>
+            </div>
+            <span class="settings-badge">实时自动保存</span>
           </div>
-          <p class="lead settings-lead">
-            如果你容易晕 3D，优先保持第三人称、较低 FOV、无武器晃动，并关闭高成本后处理。
-          </p>
 
-          <div class="settings-grid">
-            <label class="setting-row">
-              <span>视野 FOV <b id="settings-fov-value">70°</b></span>
-              <input id="settings-fov" type="range" min="60" max="90" step="1" />
-              <small>更低更稳，更高更广；建议 68-72</small>
-            </label>
+          <nav class="settings-tabs" role="tablist" aria-label="设置分类">
+            <button type="button" class="settings-tab is-active" role="tab" aria-selected="true" data-settings-tab="comfort">
+              舒适与视角
+            </button>
+            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="audio">
+              音频混音
+            </button>
+            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="keys">
+              按键绑定
+            </button>
+            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="display">
+              画质与界面
+            </button>
+          </nav>
 
-            <label class="setting-row">
-              <span>默认视角</span>
-              <select id="settings-camera-mode">
-                <option value="third">第三人称 · 舒适推荐</option>
-                <option value="first">第一人称 · 沉浸</option>
-              </select>
-              <small>V 键可随时临时切换</small>
-            </label>
+          <div class="settings-panes">
+            <!-- Tab 1: 舒适与视角 -->
+            <div class="settings-pane is-active" data-settings-pane="comfort">
+              <p class="settings-lead">
+                容易晕 3D 的玩家建议保持第三人称、视野 68–72°、武器晃动与屏幕震动为 0%。
+              </p>
+              <div class="settings-grid">
+                <label class="setting-row">
+                  <span class="setting-label">视野 FOV <b id="settings-fov-value">70°</b></span>
+                  <input id="settings-fov" type="range" min="60" max="90" step="1" />
+                  <small>更低更稳，更高视野更广；推荐 68–72°</small>
+                </label>
 
-            <label class="setting-row">
-              <span>鼠标灵敏度 <b id="settings-sensitivity-value">0.95×</b></span>
-              <input id="settings-sensitivity" type="range" min="50" max="200" step="5" />
-              <small>建议 0.8-1.1</small>
-            </label>
+                <label class="setting-row">
+                  <span class="setting-label">默认视角</span>
+                  <select id="settings-camera-mode">
+                    <option value="third">第三人称 · 舒适推荐</option>
+                    <option value="first">第一人称 · 沉浸战斗</option>
+                  </select>
+                  <small>战局中按 V 键可随时临时切换</small>
+                </label>
 
-            <label class="setting-row">
-              <span>武器晃动 <b id="settings-bob-value">0%</b></span>
-              <input id="settings-bob" type="range" min="0" max="100" step="5" />
-              <small>舒适模式建议 0%</small>
-            </label>
+                <label class="setting-row">
+                  <span class="setting-label">鼠标灵敏度 <b id="settings-sensitivity-value">0.95×</b></span>
+                  <input id="settings-sensitivity" type="range" min="50" max="200" step="5" />
+                  <small>推荐范围 0.80× – 1.10×</small>
+                </label>
 
-            <label class="setting-row">
-              <span>屏幕震动 <b id="settings-shake-value">0%</b></span>
-              <input id="settings-shake" type="range" min="0" max="100" step="5" />
-              <small>受击时的镜头抖动</small>
-            </label>
+                <label class="setting-row">
+                  <span class="setting-label">武器晃动 <b id="settings-bob-value">0%</b></span>
+                  <input id="settings-bob" type="range" min="0" max="100" step="5" />
+                  <small>防晕 3D 建议保持 0%</small>
+                </label>
 
-            <label class="setting-row">
-              <span>主音量 <b id="settings-master-volume-value">70%</b></span>
-              <input id="settings-master-volume" type="range" min="0" max="100" step="5" />
-              <small>总音量</small>
-            </label>
+                <label class="setting-row">
+                  <span class="setting-label">受击屏幕震动 <b id="settings-shake-value">0%</b></span>
+                  <input id="settings-shake" type="range" min="0" max="100" step="5" />
+                  <small>命中与受击时的镜头反馈幅度</small>
+                </label>
 
-            <label class="setting-row">
-              <span>音效音量 <b id="settings-sfx-volume-value">70%</b></span>
-              <input id="settings-sfx-volume" type="range" min="0" max="100" step="5" />
-              <small>技能、命中、受击</small>
-            </label>
+                <div class="setting-toggles-stack">
+                  <label class="setting-toggle">
+                    <div class="toggle-copy">
+                      <span>隐藏第一人称武器</span>
+                      <small>第一人称下获得更洁净的前方视野</small>
+                    </div>
+                    <input id="settings-hide-weapon" type="checkbox" />
+                    <span class="switch-track" aria-hidden="true"></span>
+                  </label>
 
-            <label class="setting-row">
-              <span>音乐音量 <b id="settings-music-volume-value">50%</b></span>
-              <input id="settings-music-volume" type="range" min="0" max="100" step="5" />
-              <small>Boss 战环境音乐</small>
-            </label>
+                  <label class="setting-toggle">
+                    <div class="toggle-copy">
+                      <span>反转垂直视角 (Y 轴)</span>
+                      <small>上下移动鼠标方向反向</small>
+                    </div>
+                    <input id="settings-invert-y" type="checkbox" />
+                    <span class="switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
 
-            <label class="setting-row">
-              <span>Q 技能键</span>
-              <select id="settings-key-q">
-                <option value="KeyQ">Q</option>
-                <option value="KeyF">F</option>
-                <option value="KeyE">E</option>
-                <option value="KeyR">R</option>
-              </select>
-              <small>默认 Q</small>
-            </label>
+            <!-- Tab 2: 音频混音 -->
+            <div class="settings-pane" data-settings-pane="audio">
+              <p class="settings-lead">
+                独立调节星辉峡谷环境配乐与技能、命中、受击音效的平衡比例。
+              </p>
+              <div class="settings-grid single-col">
+                <label class="setting-row">
+                  <span class="setting-label">主音量 <b id="settings-master-volume-value">70%</b></span>
+                  <input id="settings-master-volume" type="range" min="0" max="100" step="5" />
+                  <small>控制全部游戏声音输出总量</small>
+                </label>
 
-            <label class="setting-row">
-              <span>F 技能键</span>
-              <select id="settings-key-f">
-                <option value="KeyF">F</option>
-                <option value="KeyQ">Q</option>
-                <option value="KeyE">E</option>
-                <option value="KeyR">R</option>
-              </select>
-              <small>默认 F</small>
-            </label>
+                <label class="setting-row">
+                  <span class="setting-label">战斗音效 <b id="settings-sfx-volume-value">70%</b></span>
+                  <input id="settings-sfx-volume" type="range" min="0" max="100" step="5" />
+                  <small>奥术发射、技能蓄力、命中提示与受击反馈</small>
+                </label>
 
-            <label class="setting-row">
-              <span>E 技能键</span>
-              <select id="settings-key-e">
-                <option value="KeyE">E</option>
-                <option value="KeyQ">Q</option>
-                <option value="KeyF">F</option>
-                <option value="KeyR">R</option>
-              </select>
-              <small>默认 E</small>
-            </label>
+                <label class="setting-row">
+                  <span class="setting-label">环境音乐 <b id="settings-music-volume-value">50%</b></span>
+                  <input id="settings-music-volume" type="range" min="0" max="100" step="5" />
+                  <small>峡谷探索与首领战多阶段动态配乐</small>
+                </label>
+              </div>
+            </div>
 
-            <label class="setting-row">
-              <span>R 技能键</span>
-              <select id="settings-key-r">
-                <option value="KeyR">R</option>
-                <option value="KeyQ">Q</option>
-                <option value="KeyF">F</option>
-                <option value="KeyE">E</option>
-              </select>
-              <small>默认 R</small>
-            </label>
+            <!-- Tab 3: 按键绑定 -->
+            <div class="settings-pane" data-settings-pane="keys">
+              <p class="settings-lead">
+                自定义技能与跳跃快捷键，修改后底部技能栏角标会同步更新。
+              </p>
+              <div class="settings-grid">
+                <label class="setting-row key-row">
+                  <span class="setting-label">秘法飞弹 (Q 槽)</span>
+                  <select id="settings-key-q">
+                    <option value="KeyQ">Q</option>
+                    <option value="KeyF">F</option>
+                    <option value="KeyE">E</option>
+                    <option value="KeyR">R</option>
+                  </select>
+                  <small>默认 Q · 按住蓄力释放</small>
+                </label>
 
-            <label class="setting-row">
-              <span>跳跃键</span>
-              <select id="settings-key-jump">
-                <option value="Space">Space</option>
-                <option value="KeyC">C</option>
-                <option value="KeyV">V</option>
-              </select>
-              <small>默认 Space</small>
-            </label>
+                <label class="setting-row key-row">
+                  <span class="setting-label">引力法阵 (F 槽)</span>
+                  <select id="settings-key-f">
+                    <option value="KeyF">F</option>
+                    <option value="KeyQ">Q</option>
+                    <option value="KeyE">E</option>
+                    <option value="KeyR">R</option>
+                  </select>
+                  <small>默认 F · 按住选落点</small>
+                </label>
 
-            <label class="setting-row">
-              <span>画质</span>
-              <select id="settings-quality">
-                <option value="low">低 · 最稳</option>
-                <option value="medium">中 · 推荐</option>
-                <option value="high">高 · 最佳画面</option>
-              </select>
-              <small>低画质会关闭 Bloom 并降低像素比</small>
-            </label>
+                <label class="setting-row key-row">
+                  <span class="setting-label">折跃闪现 (E 槽)</span>
+                  <select id="settings-key-e">
+                    <option value="KeyE">E</option>
+                    <option value="KeyQ">Q</option>
+                    <option value="KeyF">F</option>
+                    <option value="KeyR">R</option>
+                  </select>
+                  <small>默认 E · 无敌帧位移</small>
+                </label>
 
-            <label class="setting-toggle">
-              <input id="settings-hide-weapon" type="checkbox" />
-              <span>隐藏第一人称武器</span>
-            </label>
+                <label class="setting-row key-row">
+                  <span class="setting-label">天穹裂隙 (R 槽)</span>
+                  <select id="settings-key-r">
+                    <option value="KeyR">R</option>
+                    <option value="KeyQ">Q</option>
+                    <option value="KeyF">F</option>
+                    <option value="KeyE">E</option>
+                  </select>
+                  <small>默认 R · 终极引导光束</small>
+                </label>
 
-            <label class="setting-toggle">
-              <input id="settings-invert-y" type="checkbox" />
-              <span>反转 Y 轴</span>
-            </label>
+                <label class="setting-row key-row">
+                  <span class="setting-label">星跃跳跃</span>
+                  <select id="settings-key-jump">
+                    <option value="Space">Space</option>
+                    <option value="KeyC">C</option>
+                    <option value="KeyV">V</option>
+                  </select>
+                  <small>默认 Space · 躲避地面冲击波</small>
+                </label>
+              </div>
+            </div>
+
+            <!-- Tab 4: 画质与界面 -->
+            <div class="settings-pane" data-settings-pane="display">
+              <p class="settings-lead">
+                根据本机显卡调整渲染规格，并自由控制战斗界面的辅助组件显隐。
+              </p>
+              <div class="settings-grid single-col">
+                <label class="setting-row">
+                  <span class="setting-label">渲染画质档位</span>
+                  <select id="settings-quality">
+                    <option value="low">低画质 · 关闭泛光与阴影，帧率最稳</option>
+                    <option value="medium">中画质 · 画面与流畅度均衡（推荐）</option>
+                    <option value="high">高画质 · 最高像素比与璀璨泛光</option>
+                  </select>
+                  <small>实时生效，无需重启对局</small>
+                </label>
+
+                <label class="setting-toggle">
+                  <div class="toggle-copy">
+                    <span>显示性能监视器 (FPS / DRAW / TRI)</span>
+                    <small>在左上角显示实时帧率与渲染统计，默认隐藏保持画面纯净</small>
+                  </div>
+                  <input id="settings-show-perf" type="checkbox" />
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+
+                <label class="setting-toggle">
+                  <div class="toggle-copy">
+                    <span>常驻显示右下角完整按键速查</span>
+                    <small>熟悉操作后建议关闭，让出更多战斗视野</small>
+                  </div>
+                  <input id="settings-show-key-hints" type="checkbox" />
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+              </div>
+            </div>
           </div>
 
           <div class="settings-actions">
             <button id="settings-reset" class="ghost-button" type="button">恢复默认</button>
-            <button id="settings-close" class="primary-button" type="button">完成</button>
+            <button id="settings-close" class="primary-button" type="button">保存并返回</button>
           </div>
-          <p class="fine-print">设置只保存在本机浏览器 · 不影响伤害/技能数值</p>
+          <p class="fine-print">所有设置仅保存在本机浏览器 · 不改变任何战斗数值</p>
         </div>
       </div>
     </div>
