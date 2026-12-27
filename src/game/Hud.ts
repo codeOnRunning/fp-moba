@@ -6,6 +6,27 @@ import {
 
 type DamageKind = 'enemy' | 'player';
 
+interface MinimapStructure {
+  position: THREE.Vector3;
+  kind: 'tower' | 'nexus';
+  alive: boolean;
+}
+
+const EQUIPMENT_META: Record<string, { label: string; icon: string }> = {
+  damage: { label: '攻击法典（+10% 技能伤害）', icon: './ui/item-damage.png' },
+  health: { label: '生命护符（+25 最大生命）', icon: './ui/item-health.png' },
+  staff: { label: '星辉法杖（+15% 技能伤害）', icon: './ui/item-staff.png' },
+  armor: { label: '守护铠甲（+40 最大生命）', icon: './ui/item-armor.png' },
+  boots: { label: '疾行之靴（冷却缩减 8%）', icon: './ui/item-boots.png' },
+  heal: { label: '星泉药剂', icon: './ui/item-heal.png' },
+};
+
+function formatKeyCode(code: string): string {
+  if (code === 'Space') return 'SPC';
+  if (code.startsWith('Key')) return code.slice(3);
+  return code;
+}
+
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
   if (!found) throw new Error(`Missing HUD element: #${id}`);
@@ -80,6 +101,12 @@ export class Hud {
       card: element<HTMLDivElement>('ability-r'),
     },
   } as const;
+  private readonly keyLabels = {
+    q: document.querySelector<HTMLElement>('[data-bind-key="q"]'),
+    f: document.querySelector<HTMLElement>('[data-bind-key="f"]'),
+    e: document.querySelector<HTMLElement>('[data-bind-key="e"]'),
+    r: document.querySelector<HTMLElement>('[data-bind-key="r"]'),
+  };
   private readonly basicAbility = element<HTMLDivElement>('ability-basic');
   private readonly cameraMode = element<HTMLSpanElement>('camera-mode');
   private readonly startScreen = element<HTMLDivElement>('start-screen');
@@ -107,6 +134,27 @@ export class Hud {
   constructor() {
     this.setHealth(100, 100);
     this.setMana(160, 160);
+  }
+
+  setOnStartScreen(active: boolean): void {
+    document.body.classList.toggle('on-start-screen', active);
+  }
+
+  setHudOptions(showPerf: boolean, showKeyHints: boolean): void {
+    this.perf.classList.toggle('hidden', !showPerf);
+    document.body.classList.toggle('show-key-hints', showKeyHints);
+  }
+
+  setKeyBindings(keys: {
+    keyQ: string;
+    keyF: string;
+    keyE: string;
+    keyR: string;
+  }): void {
+    if (this.keyLabels.q) this.keyLabels.q.textContent = formatKeyCode(keys.keyQ);
+    if (this.keyLabels.f) this.keyLabels.f.textContent = formatKeyCode(keys.keyF);
+    if (this.keyLabels.e) this.keyLabels.e.textContent = formatKeyCode(keys.keyE);
+    if (this.keyLabels.r) this.keyLabels.r.textContent = formatKeyCode(keys.keyR);
   }
 
   setHealth(current: number, max: number): void {
@@ -167,9 +215,10 @@ export class Hud {
   ): void {
     const ratio = total > 0 ? Math.max(0, Math.min(1, remaining / total)) : 0;
     const ability = this.abilityElements[slot];
-    ability.mask.style.height = `${ratio * 100}%`;
+    ability.mask.style.setProperty('--cd-deg', `${(ratio * 360).toFixed(1)}deg`);
     ability.text.textContent = remaining > 0 ? remaining.toFixed(1) : '';
     ability.card.classList.toggle('ready', remaining <= 0);
+    ability.card.classList.toggle('on-cooldown', remaining > 0);
   }
 
   setCooldown(remaining: number, total: number): void {
@@ -241,7 +290,7 @@ export class Hud {
     this.victorySummary.textContent =
       `用时 ${formatSeconds(seconds)} · 剩余生命 ${Math.ceil(health)} · Lv.${level}`;
     this.victoryBuild.textContent =
-      build.length > 0 ? `Build：${build.join(' · ')}` : 'Build：无强化';
+      build.length > 0 ? `星辉构筑：${build.join(' · ')}` : '星辉构筑：无强化';
     this.victoryScore.textContent =
       `得分 ${score} · ${difficulty} · ${modifier}` +
       (bestScore === null ? '' : ` · 本地最高 ${bestScore}`);
@@ -265,7 +314,7 @@ export class Hud {
     options: UpgradeDefinition[],
     onPick: (id: UpgradeDefinition['id']) => void,
   ): void {
-    this.upgradeSubtitle.textContent = `第 ${round} 个 Boss 前 · 选择一个星辉强化`;
+    this.upgradeSubtitle.textContent = `第 ${round} 个首领前 · 选择一项星辉赐福`;
     this.upgradeOptions.replaceChildren();
 
     for (const option of options) {
@@ -273,9 +322,11 @@ export class Hud {
       button.type = 'button';
       button.className = `upgrade-option rarity-${option.rarity}`;
 
-      const glyph = document.createElement('div');
-      glyph.className = 'upgrade-glyph';
-      glyph.textContent = option.glyph;
+      const glyphWrap = document.createElement('div');
+      glyphWrap.className = 'upgrade-glyph';
+      const glyphChar = document.createElement('span');
+      glyphChar.textContent = option.glyph;
+      glyphWrap.appendChild(glyphChar);
 
       const rarity = document.createElement('span');
       rarity.className = 'upgrade-rarity';
@@ -285,9 +336,10 @@ export class Hud {
       name.textContent = option.name;
 
       const description = document.createElement('span');
+      description.className = 'upgrade-desc';
       description.textContent = option.description;
 
-      button.append(glyph, rarity, name, description);
+      button.append(glyphWrap, rarity, name, description);
       button.addEventListener('click', () => {
         this.hideUpgrades();
         onPick(option.id);
@@ -396,22 +448,21 @@ export class Hud {
     if (signature === this.equipmentSignature) return;
     this.equipmentSignature = signature;
     this.equipmentStrip.classList.toggle('hidden', !visible);
-    const glyphs: Record<string, string> = {
-      damage: '✦',
-      health: '♥',
-      staff: '✧',
-      armor: '◈',
-      boots: '➤',
-    };
+
     this.equipmentSlots.replaceChildren();
     for (let index = 0; index < 6; index += 1) {
       const slot = document.createElement('span');
       slot.className = 'equipment-slot';
       const item = items[index];
-      if (item && glyphs[item]) {
-        slot.textContent = glyphs[item];
+      const meta = item ? EQUIPMENT_META[item] : undefined;
+      if (meta) {
+        const img = document.createElement('img');
+        img.src = meta.icon;
+        img.alt = meta.label;
+        img.draggable = false;
+        slot.appendChild(img);
         slot.classList.add('filled');
-        slot.title = item;
+        slot.title = meta.label;
       }
       this.equipmentSlots.appendChild(slot);
     }
@@ -437,52 +488,151 @@ export class Hud {
     boss: THREE.Vector3,
     bossAlive: boolean,
     adds: THREE.Vector3[] = [],
+    playerYaw?: number,
+    structures: MinimapStructure[] = [],
   ): void {
-    const context = this.minimap.getContext('2d');
-    if (!context) return;
+    const ctx = this.minimap.getContext('2d');
+    if (!ctx) return;
     const width = this.minimap.width;
     const height = this.minimap.height;
-    context.clearRect(0, 0, width, height);
-    context.fillStyle = 'rgba(3, 9, 18, 0.72)';
-    context.fillRect(0, 0, width, height);
-    context.strokeStyle = 'rgba(87, 224, 240, 0.13)';
-    context.lineWidth = 1;
-    for (let x = 10; x < width; x += 20) {
-      context.beginPath();
-      context.moveTo(x, 0);
-      context.lineTo(x, height);
-      context.stroke();
-    }
-    for (let y = 10; y < height; y += 20) {
-      context.beginPath();
-      context.moveTo(0, y);
-      context.lineTo(width, y);
-      context.stroke();
-    }
 
-    const map = (point: THREE.Vector3) => ({
-      x: 6 + ((point.x + 27) / 45) * (width - 12),
-      y: 6 + ((point.z + 12) / 24) * (height - 12),
+    ctx.clearRect(0, 0, width, height);
+
+    // 星穹深海渐层底色
+    const bg = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.5,
+      8,
+      width * 0.5,
+      height * 0.5,
+      width * 0.65,
+    );
+    bg.addColorStop(0, '#0f1f3c');
+    bg.addColorStop(1, '#040914');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    // 峡谷通道轮廓与中央星环阵
+    const padX = 10;
+    const padY = 10;
+    const innerW = width - padX * 2;
+    const innerH = height - padY * 2;
+
+    ctx.fillStyle = 'rgba(20, 38, 68, 0.52)';
+    ctx.strokeStyle = 'rgba(200, 155, 60, 0.32)';
+    ctx.lineWidth = 1;
+    ctx.fillRect(padX, padY + 8, innerW, innerH - 16);
+    ctx.strokeRect(padX, padY + 8, innerW, innerH - 16);
+
+    // 中央星界圆阵纹饰
+    const centerX = width * 0.56;
+    const centerY = height * 0.5;
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(200, 155, 60, 0.28)';
+    ctx.arc(centerX, centerY, 26, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(72, 229, 255, 0.2)';
+    ctx.arc(centerX, centerY, 17, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 细腻经纬线
+    ctx.strokeStyle = 'rgba(72, 229, 255, 0.08)';
+    ctx.lineWidth = 1;
+    for (let x = padX + 24; x < width - padX; x += 24) {
+      ctx.beginPath();
+      ctx.moveTo(x, padY);
+      ctx.lineTo(x, height - padY);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(padX, centerY);
+    ctx.lineTo(width - padX, centerY);
+    ctx.stroke();
+
+    const mapPoint = (point: THREE.Vector3) => ({
+      x: padX + Math.max(0, Math.min(1, (point.x + 27) / 45)) * innerW,
+      y: padY + Math.max(0, Math.min(1, (point.z + 12) / 24)) * innerH,
     });
-    const drawDot = (point: THREE.Vector3, color: string, radius: number) => {
-      const p = map(point);
-      context.beginPath();
-      context.fillStyle = color;
-      context.arc(p.x, p.y, radius, 0, Math.PI * 2);
-      context.fill();
-    };
 
-    if (bossAlive) drawDot(boss, '#ff5c7a', 5);
-    for (const add of adds) drawDot(add, '#b14cff', 3);
-    drawDot(player, '#57e0f0', 4);
+    // 中路防御塔与水晶菱形标
+    for (const st of structures) {
+      if (!st.alive) continue;
+      const p = mapPoint(st.position);
+      const r = st.kind === 'nexus' ? 6 : 4.5;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = st.kind === 'nexus' ? '#c084fc' : '#f3dc9b';
+      ctx.strokeStyle = '#050a14';
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(-r / 2, -r / 2, r, r);
+      ctx.strokeRect(-r / 2, -r / 2, r, r);
+      ctx.restore();
+    }
+
+    // 召唤物 / 小兵
+    for (const add of adds) {
+      const p = mapPoint(add);
+      ctx.beginPath();
+      ctx.fillStyle = '#c084fc';
+      ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Boss 脉冲红标
+    if (bossAlive) {
+      const p = mapPoint(boss);
+      const pulse = 7 + Math.sin(performance.now() * 0.005) * 1.8;
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(255, 92, 122, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.fillStyle = '#ff4d6d';
+      ctx.arc(p.x, p.y, 4.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.fillStyle = '#ffd6df';
+      ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 玩家青色视野锥 + 核心星标
+    const pp = mapPoint(player);
+    if (typeof playerYaw === 'number') {
+      const heading = Math.atan2(-Math.cos(playerYaw), -Math.sin(playerYaw));
+      const cone = ctx.createRadialGradient(pp.x, pp.y, 2, pp.x, pp.y, 24);
+      cone.addColorStop(0, 'rgba(72, 229, 255, 0.44)');
+      cone.addColorStop(1, 'rgba(72, 229, 255, 0)');
+      ctx.beginPath();
+      ctx.moveTo(pp.x, pp.y);
+      ctx.arc(pp.x, pp.y, 24, heading - 0.45, heading + 0.45);
+      ctx.closePath();
+      ctx.fillStyle = cone;
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 1.4;
+    ctx.fillStyle = '#48e5ff';
+    ctx.arc(pp.x, pp.y, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
 
   setStartReady(): void {
     this.startButton.disabled = false;
-    this.startButton.textContent = '点击进入星辉峡谷';
+    this.startButton.textContent = '踏入星辉峡谷';
   }
 
   showStart(): void {
+    this.setOnStartScreen(true);
     this.startScreen.classList.remove('hidden');
   }
 
@@ -512,7 +662,7 @@ export class Hud {
         ? `正在重构星辉之躯… ${Math.ceil(seconds)}`
         : '星辉已重新凝聚。';
     this.respawnButton.disabled = seconds > 0;
-    this.respawnButton.textContent = seconds > 0 ? '等待复活' : '点击复活';
+    this.respawnButton.textContent = seconds > 0 ? '等待复活' : '重返峡谷';
   }
 
   hideDeath(): void {

@@ -704,16 +704,36 @@ export class Game {
     const modeSelect = document.getElementById(
       'mode-select',
     ) as HTMLSelectElement | null;
+    const syncModeCards = (mode: 'boss' | 'lane') => {
+      document
+        .querySelectorAll<HTMLButtonElement>('[data-mode-pick]')
+        .forEach((button) => {
+          button.classList.toggle('is-active', button.dataset.modePick === mode);
+        });
+    };
+    const applyMode = (mode: 'boss' | 'lane') => {
+      this.gameMode = mode;
+      if (modeSelect) modeSelect.value = mode;
+      syncModeCards(mode);
+      if (!this.started) {
+        this.dummy.setMaxHealth(this.bossRoundHealth);
+      }
+      this.updateStartMeta();
+    };
     if (modeSelect) {
       modeSelect.value = this.gameMode;
+      syncModeCards(this.gameMode);
       modeSelect.addEventListener('change', () => {
-        this.gameMode = modeSelect.value === 'lane' ? 'lane' : 'boss';
-        if (!this.started) {
-          this.dummy.setMaxHealth(this.bossRoundHealth);
-        }
-        this.updateStartMeta();
+        applyMode(modeSelect.value === 'lane' ? 'lane' : 'boss');
       });
     }
+    document
+      .querySelectorAll<HTMLButtonElement>('[data-mode-pick]')
+      .forEach((button) => {
+        button.addEventListener('click', () => {
+          applyMode(button.dataset.modePick === 'lane' ? 'lane' : 'boss');
+        });
+      });
     const difficultySelect = document.getElementById(
       'difficulty-select',
     ) as HTMLSelectElement | null;
@@ -736,6 +756,16 @@ export class Game {
         }
       });
     }
+    document
+      .querySelectorAll<HTMLButtonElement>('[data-difficulty-pick]')
+      .forEach((button) => {
+        button.addEventListener('click', () => {
+          const picked = button.dataset.difficultyPick ?? '';
+          if (isDifficulty(picked)) {
+            this.changeDifficulty(picked);
+          }
+        });
+      });
     document
       .getElementById('death-lower-difficulty-button')
       ?.addEventListener('click', () => {
@@ -769,6 +799,7 @@ export class Game {
     this.shopOpen = false;
     this.hud.hideHelp();
     document.getElementById('shop-screen')?.classList.add('hidden');
+    this.hud.setOnStartScreen(false);
     this.hud.hideStart();
     this.hud.hidePause();
     this.audio.resume();
@@ -1196,6 +1227,14 @@ export class Game {
       'pause-difficulty-select',
     ) as HTMLSelectElement | null;
     if (pauseSelect) pauseSelect.value = this.difficulty;
+    document
+      .querySelectorAll<HTMLButtonElement>('[data-difficulty-pick]')
+      .forEach((button) => {
+        button.classList.toggle(
+          'is-active',
+          button.dataset.difficultyPick === this.difficulty,
+        );
+      });
 
     const deathLabel = document.getElementById('death-difficulty');
     if (deathLabel) {
@@ -1252,6 +1291,15 @@ export class Game {
     if (gold) {
       gold.textContent = `金币 ${this.gold} · 装备 ${this.shopItemsBought}/6`;
     }
+    document
+      .querySelectorAll<HTMLButtonElement>('[data-shop-item]')
+      .forEach((button) => {
+        const cost = Number(button.dataset.cost ?? 0);
+        const isEquipment = button.dataset.shopItem !== 'heal';
+        const unavailable =
+          this.gold < cost || (isEquipment && this.shopItemsBought >= 6);
+        button.classList.toggle('unaffordable', unavailable);
+      });
   }
 
   private buyShopItem(item: string): void {
@@ -1347,6 +1395,8 @@ export class Game {
 
     this.applyQuality(next.quality);
     this.hud.setMode(this.cameraMode);
+    this.hud.setHudOptions(next.showPerf, next.showKeyHints);
+    this.hud.setKeyBindings(next);
     if (persist) {
       saveSettings(this.settings);
     }
@@ -1902,6 +1952,8 @@ export class Game {
       this.dummy.position,
       this.dummy.alive,
       this.bossAdds.map(({ add }) => add.position),
+      this.input.yaw,
+      this.laneStructures,
     );
     this.hud.setCrosshairTargeting(
       this.dummy.alive && distance < 36 && alignment > 0.94,

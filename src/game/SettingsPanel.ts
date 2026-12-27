@@ -25,6 +25,8 @@ export class SettingsPanel {
   private readonly quality = element<HTMLSelectElement>('settings-quality');
   private readonly hideWeapon = element<HTMLInputElement>('settings-hide-weapon');
   private readonly invertY = element<HTMLInputElement>('settings-invert-y');
+  private readonly showPerf = element<HTMLInputElement>('settings-show-perf');
+  private readonly showKeyHints = element<HTMLInputElement>('settings-show-key-hints');
   private readonly masterVolume = element<HTMLInputElement>('settings-master-volume');
   private readonly masterVolumeValue = element<HTMLSpanElement>('settings-master-volume-value');
   private readonly sfxVolume = element<HTMLInputElement>('settings-sfx-volume');
@@ -38,6 +40,8 @@ export class SettingsPanel {
   private readonly keyJump = element<HTMLSelectElement>('settings-key-jump');
   private readonly closeButton = element<HTMLButtonElement>('settings-close');
   private readonly resetButton = element<HTMLButtonElement>('settings-reset');
+  private readonly tabButtons: HTMLButtonElement[];
+  private readonly tabPanes: HTMLElement[];
 
   private settings: ComfortSettings;
 
@@ -47,6 +51,19 @@ export class SettingsPanel {
     private readonly onClose: () => void,
   ) {
     this.settings = { ...settings };
+    this.tabButtons = Array.from(
+      this.root.querySelectorAll<HTMLButtonElement>('[data-settings-tab]'),
+    );
+    this.tabPanes = Array.from(
+      this.root.querySelectorAll<HTMLElement>('[data-settings-pane]'),
+    );
+
+    this.tabButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const target = button.dataset.settingsTab;
+        if (target) this.selectTab(target);
+      });
+    });
 
     this.fov.addEventListener('input', () => {
       this.update({ fov: Number(this.fov.value) });
@@ -71,6 +88,12 @@ export class SettingsPanel {
     });
     this.invertY.addEventListener('change', () => {
       this.update({ invertY: this.invertY.checked });
+    });
+    this.showPerf.addEventListener('change', () => {
+      this.update({ showPerf: this.showPerf.checked });
+    });
+    this.showKeyHints.addEventListener('change', () => {
+      this.update({ showKeyHints: this.showKeyHints.checked });
     });
     this.masterVolume.addEventListener('input', () => {
       this.update({ masterVolume: Number(this.masterVolume.value) });
@@ -108,6 +131,17 @@ export class SettingsPanel {
     });
   }
 
+  selectTab(tabId: string): void {
+    this.tabButtons.forEach((button) => {
+      const active = button.dataset.settingsTab === tabId;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', String(active));
+    });
+    this.tabPanes.forEach((pane) => {
+      pane.classList.toggle('is-active', pane.dataset.settingsPane === tabId);
+    });
+  }
+
   show(settings: ComfortSettings = this.settings): void {
     this.settings = { ...settings };
     this.sync();
@@ -129,28 +163,38 @@ export class SettingsPanel {
   }
 
   private sync(): void {
-    this.fov.value = String(this.settings.fov);
+    this.setRange(this.fov, this.settings.fov);
     this.fovValue.textContent = `${Math.round(this.settings.fov)}°`;
     this.cameraMode.value = this.settings.cameraMode;
-    this.sensitivity.value = String(Math.round(this.settings.sensitivity * 100));
+    this.setRange(this.sensitivity, Math.round(this.settings.sensitivity * 100));
     this.sensitivityValue.textContent = `${this.settings.sensitivity.toFixed(2)}×`;
-    this.bob.value = String(this.settings.viewmodelBob);
+    this.setRange(this.bob, this.settings.viewmodelBob);
     this.bobValue.textContent = `${Math.round(this.settings.viewmodelBob)}%`;
-    this.shake.value = String(this.settings.screenShake);
+    this.setRange(this.shake, this.settings.screenShake);
     this.shakeValue.textContent = `${Math.round(this.settings.screenShake)}%`;
     this.quality.value = this.settings.quality;
     this.hideWeapon.checked = this.settings.hideWeapon;
     this.invertY.checked = this.settings.invertY;
-    this.masterVolume.value = String(this.settings.masterVolume);
+    this.showPerf.checked = this.settings.showPerf;
+    this.showKeyHints.checked = this.settings.showKeyHints;
+    this.setRange(this.masterVolume, this.settings.masterVolume);
     this.masterVolumeValue.textContent = `${Math.round(this.settings.masterVolume)}%`;
-    this.sfxVolume.value = String(this.settings.sfxVolume);
+    this.setRange(this.sfxVolume, this.settings.sfxVolume);
     this.sfxVolumeValue.textContent = `${Math.round(this.settings.sfxVolume)}%`;
-    this.musicVolume.value = String(this.settings.musicVolume);
+    this.setRange(this.musicVolume, this.settings.musicVolume);
     this.musicVolumeValue.textContent = `${Math.round(this.settings.musicVolume)}%`;
     this.keyQ.value = this.settings.keyQ;
     this.keyF.value = this.settings.keyF;
     this.keyE.value = this.settings.keyE;
     this.keyR.value = this.settings.keyR;
     this.keyJump.value = this.settings.keyJump;
+  }
+
+  private setRange(input: HTMLInputElement, value: number): void {
+    input.value = String(value);
+    const min = Number(input.min || 0);
+    const max = Number(input.max || 100);
+    const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
+    input.style.setProperty('--pct', `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`);
   }
 }

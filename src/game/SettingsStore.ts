@@ -18,6 +18,8 @@ export interface ComfortSettings {
   keyE: string;
   keyR: string;
   keyJump: string;
+  showPerf: boolean;
+  showKeyHints: boolean;
 }
 
 export const DEFAULT_SETTINGS: ComfortSettings = {
@@ -37,6 +39,8 @@ export const DEFAULT_SETTINGS: ComfortSettings = {
   keyE: 'KeyE',
   keyR: 'KeyR',
   keyJump: 'Space',
+  showPerf: false,
+  showKeyHints: false,
 };
 
 const STORAGE_KEY = 'fp-moba.comfort-settings.v1';
@@ -81,6 +85,8 @@ export function sanitize(settings: ComfortSettings): ComfortSettings {
     keyE: sanitizeKey(settings.keyE, 'KeyE'),
     keyR: sanitizeKey(settings.keyR, 'KeyR'),
     keyJump: sanitizeKey(settings.keyJump, 'Space'),
+    showPerf: Boolean(settings.showPerf),
+    showKeyHints: Boolean(settings.showKeyHints),
   };
 }
 
